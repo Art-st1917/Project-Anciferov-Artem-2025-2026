@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>NEON AEGIS // Procedural Tower Defense</title>
+  <style>
+    :root {
+      --bg-deep: #060812;
+      --bg-panel: rgba(12, 17, 34, 0.92);
+      --border-cyan: rgba(0, 240, 255, 0.32);
+      --neon-cyan: #00f0ff;
+      --neon-magenta: #ff00a0;
+      --neon-gold: #ffd13b;
+      --neon-green: #00ff88;
+      --neon-red: #ff2a55;
+      --text-main: #e8f4ff;
+      --text-dim: #7c93b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #0d1429 0%, #05070f 100%);
+      color: var(--text-main);
+      font-family: 'Segoe UI', 'Roboto', 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* TOP HUD */
+    .top-hud {
+      width: 100%;
+      max-width: 1280px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-cyan);
+      box-shadow: 0 4px 25px rgba(0, 240, 255, 0.08);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 155px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.8px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(6, 10, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 14px;
+      border-radius: 8px;
+      min-width: 120px;
+    }
+
+    .stat-pill.lives {
+      border-color: rgba(255, 42, 85, 0.45);
+      box-shadow: inset 0 0 12px rgba(255, 42, 85, 0.12);
+    }
+
+    .stat-pill.gold {
+      border-color: rgba(255, 209, 59, 0.45);
+      box-shadow: inset 0 0 12px rgba(255, 209, 59, 0.12);
+    }
+
+    .stat-pill.wave {
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: inset 0 0 12px rgba(0, 240, 255, 0.12);
+    }
+
+    .stat-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .stat-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.lives .stat-value {
+      color: var(--neon-red);
+      text-shadow: 0 0 8px rgba(255, 42, 85, 0.5);
+    }
+
+    .stat-pill.gold .stat-value {
+      color: var(--neon-gold);
+      text-shadow: 0 0 8px rgba(255, 209, 59, 0.5);
+    }
+
+    .stat-pill.wave .stat-value {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+    }
+
+    /* WAVE PROGRESS & TIMER */
+    .progress-box {
+      flex: 1;
+      min-width: 200px;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: var(--text-main);
+    }
+
+    .progress-timer {
+      color: var(--neon-green);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+      box-shadow: 0 0 10px var(--neon-cyan);
+      transition: width 0.15s linear;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-hud {
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-hud:hover {
+      background: rgba(0, 240, 255, 0.22);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-hud:active {
+      transform: translateY(0);
+    }
+
+    /* CANVAS CONTAINER */
+    .viewport-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px 12px;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 720px;
+      aspect-ratio: 16 / 9;
+      background: #060913;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 10px;
+      box-shadow: 0 0 35px rgba(0, 0, 0, 0.8), inset 0 0 40px rgba(0, 240, 255, 0.05);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* BOTTOM DOCK (DRAG & DROP ARSENAL + TOWER INSPECTOR) */
+    .bottom-dock {
+      width: 100%;
+      max-width: 1280px;
+      padding: 8px 18px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-cyan);
+      box-shadow: 0 -4px 25px rgba(0, 240, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .dock-section {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dock-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      max-width: 210px;
+      line-height: 1.35;
+    }
+
+    .dock-hint strong {
+      color: var(--neon-cyan);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .tower-cards {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tower-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(10, 16, 32, 0.95);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      cursor: grab;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+      min-width: 235px;
+    }
+
+    .tower-card:hover:not(.disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.22);
+      border-color: var(--neon-cyan);
+    }
+
+    .tower-card:active:not(.disabled) {
+      cursor: grabbing;
+    }
+
+    .tower-card.laser-card {
+      border-color: rgba(255, 0, 160, 0.5);
+    }
+
+    .tower-card.laser-card:hover:not(.disabled) {
+      box-shadow: 0 6px 20px rgba(255, 0, 160, 0.25);
+      border-color: var(--neon-magenta);
+    }
+
+    /* INSUFFICIENT GOLD STATE */
+    .tower-card.disabled {
+      opacity: 0.42;
+      filter: grayscale(0.65);
+      border-color: rgba(255, 42, 85, 0.35);
+      cursor: not-allowed;
+    }
+
+    .tower-card.disabled .card-cost {
+      color: var(--neon-red);
+      border-color: rgba(255, 42, 85, 0.5);
+      background: rgba(255, 42, 85, 0.12);
+    }
+
+    .tower-card.disabled::after {
+      content: "НЕДОСТАТОЧНО ЗОЛОТА";
+      position: absolute;
+      top: -9px;
+      right: 10px;
+      background: #2a0814;
+      color: var(--neon-red);
+      border: 1px solid var(--neon-red);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.6px;
+    }
+
+    .card-preview {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card-cost {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon-gold);
+      background: rgba(255, 209, 59, 0.12);
+      border: 1px solid rgba(255, 209, 59, 0.4);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* SELECTED TOWER INSPECTOR PANEL */
+    .inspector-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(6, 10, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 14px;
+      border-radius: 10px;
+      min-width: 310px;
+      justify-content: space-between;
+    }
+
+    .inspector-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .inspector-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+    }
+
+    .inspector-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .inspector-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-upgrade, .btn-sell {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .btn-upgrade {
+      background: rgba(0, 255, 136, 0.14);
+      color: var(--neon-green);
+      border-color: rgba(0, 255, 136, 0.45);
+    }
+
+    .btn-upgrade:hover:not(:disabled) {
+      background: rgba(0, 255, 136, 0.26);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.35);
+    }
+
+    .btn-upgrade:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      color: var(--text-dim);
+      border-color: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-sell {
+      background: rgba(255, 42, 85, 0.14);
+      color: var(--neon-red);
+      border-color: rgba(255, 42, 85, 0.45);
+    }
+
+    .btn-sell:hover {
+      background: rgba(255, 42, 85, 0.28);
+      box-shadow: 0 0 12px rgba(255, 42, 85, 0.35);
+    }
+
+    /* FLOATING DRAG GHOST ICON FOR DOM OVERLAY */
+    #dragHintBadge {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -140%);
+      background: rgba(6, 10, 22, 0.92);
+      border: 1px solid var(--neon-cyan);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* GAME OVER MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, rgba(16, 22, 44, 0.98) 0%, rgba(8, 11, 24, 0.98) 100%);
+      border: 2px solid var(--neon-red);
+      box-shadow: 0 0 50px rgba(255, 42, 85, 0.4), inset 0 0 30px rgba(255, 42, 85, 0.12);
+      border-radius: 16px;
+      padding: 34px 42px;
+      text-align: center;
+      max-width: 440px;
+      width: 90%;
+      transform: scale(0.92);
+      transition: transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .modal-overlay.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--neon-red);
+      text-shadow: 0 0 20px rgba(255, 42, 85, 0.8);
+      margin-bottom: 8px;
+    }
+
+    .modal-subtitle {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 24px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .modal-stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .modal-stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .modal-stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      margin-top: 4px;
+    }
+
+    .btn-retry {
+      width: 100%;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(90deg, #ff1e56, #ff00a0);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(255, 30, 86, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-retry:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 35px rgba(255, 30, 86, 0.85);
+    }
+
+    .btn-retry:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HUD -->
+  <header class="top-hud">
+    <div class="brand">
+      <div class="brand-title">NEON AEGIS</div>
+      <div class="brand-sub" id="sectorLabel">СЕКТОР #1 // ПРОЦЕДУРНЫЙ ПУТЬ</div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill lives">
+        <span class="stat-icon">♥</span>
+        <div class="stat-info">
+          <span class="stat-label">Жизни Базы</span>
+          <span class="stat-value" id="livesDisplay">20</span>
+        </div>
+      </div>
+
+      <div class="stat-pill gold">
+        <span class="stat-icon">◈</span>
+        <div class="stat-info">
+          <span class="stat-label">Золото</span>
+          <span class="stat-value" id="goldDisplay">150</span>
+        </div>
+      </div>
+
+      <div class="stat-pill wave">
+        <span class="stat-icon">⚡</span>
+        <div class="stat-info">
+          <span class="stat-label">Волна / Уровень</span>
+          <span class="stat-value" id="waveDisplay">1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-header">
+        <span id="waveStatusText">ПОДГОТОВКА К ВОЛНЕ 1</span>
+        <span class="progress-timer" id="waveTimerText">03.0s</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="waveProgressBar"></div>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn-hud" id="btnNextSector" title="Сгенерировать новый процедурный уровень (полный возврат золота за башни)">
+        ↻ Новый Уровень
+      </button>
+      <button class="btn-hud" id="btnSpeed" title="Переключить скорость симуляции">
+        Скорость: 1x
+      </button>
+      <button class="btn-hud" id="btnAudio" title="Вкл/Выкл синтезатор звука">
+        Звук: ВКЛ
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS VIEWPORT -->
+  <main class="viewport-wrap">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+  </main>
+
+  <!-- BOTTOM ARSENAL & INSPECTOR -->
+  <footer class="bottom-dock">
+    <div class="dock-section">
+      <div class="dock-hint">
+        <strong>Установка (Drag & Drop)</strong>
+        Перетащите башню на любой свободный неоновый слот вокруг дорожки.
+      </div>
+
+      <div class="tower-cards">
+        <!-- PROJECTILE TOWER CARD -->
+        <div class="tower-card" id="cardProjectile" data-tower-type="projectile">
+          <div class="card-preview">
+            <svg width="34" height="34" viewBox="0 0 34 34">
+              <circle cx="17" cy="17" r="12" fill="none" stroke="#00f0ff" stroke-width="2" />
+              <rect x="15" y="4" width="4" height="14" rx="2" fill="#00f0ff" />
+              <circle cx="17" cy="17" r="5" fill="#00f0ff" />
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-header">
+              <span class="card-title">Снарядная Башня</span>
+              <span class="card-cost">50 ◈</span>
+            </div>
+            <div class="card-meta">Самонаводящиеся ракеты • Урон: 30 • КД: 0.65с</div>
+          </div>
+        </div>
+
+        <!-- LASER TOWER CARD -->
+        <div class="tower-card laser-card" id="cardLaser" data-tower-type="laser">
+          <div class="card-preview">
+            <svg width="34" height="34" viewBox="0 0 34 34">
+              <polygon points="17,4 29,25 5,25" fill="none" stroke="#ff00a0" stroke-width="2" />
+              <line x1="17" y1="4" x2="17" y2="19" stroke="#ffffff" stroke-width="2" />
+              <circle cx="17" cy="19" r="4" fill="#ff00a0" />
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-header">
+              <span class="card-title">Лазерная Башня</span>
+              <span class="card-cost">100 ◈</span>
+            </div>
+            <div class="card-meta">Мгновенный луч (0.1с) • Урон: 58 • КД: 0.85с</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOWER INSPECTOR / UPGRADE PANEL -->
+    <div class="inspector-panel" id="inspectorPanel">
+      <div class="inspector-info">
+        <div class="inspector-title" id="inspectorTitle">ТАКТИЧЕСКИЙ КОНТРОЛЬ</div>
+        <div class="inspector-sub" id="inspectorSub">Кликните по установленной башне для улучшения или продажи</div>
+      </div>
+      <div class="inspector-buttons" id="inspectorButtons" style="display: none;">
+        <button class="btn-upgrade" id="btnUpgrade">Улучшить (60 ◈)</button>
+        <button class="btn-sell" id="btnSell">Продать (+35 ◈)</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DRAG HINT BADGE -->
+  <div id="dragHintBadge">Отпустите над свободным слотом</div>
+
+  <!-- GAME OVER MODAL -->
+  <div class="modal-overlay" id="gameOverModal">
+    <div class="modal-card">
+      <div class="modal-title">ПОРАЖЕНИЕ</div>
+      <div class="modal-subtitle">Защитный периметр прорван. Ядро базы уничтожено.</div>
+      <div class="modal-stats">
+        <div class="modal-stat-box">
+          <div class="modal-stat-label">Достигнутая Волна</div>
+          <div class="modal-stat-val" id="finalWaveVal">1</div>
+        </div>
+        <div class="modal-stat-box">
+          <div class="modal-stat-label">Уничтожено Врагов</div>
+          <div class="modal-stat-val" id="finalKillsVal">0</div>
+        </div>
+      </div>
+      <button class="btn-retry" id="btnRetry">Попробовать снова</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. CONFIGURATION & BALANCE CONSTANTS
+      // =========================================================================
+      const CANVAS_W = 1280;
+      const CANVAS_H = 720;
+      const GRID_COLS = 16;
+      const GRID_ROWS = 9;
+      const CELL_SIZE = 80; // 16 * 80 = 1280, 9 * 80 = 720
+
+      const INITIAL_GOLD = 150;
+      const INITIAL_LIVES = 20;
+
+      const TOWER_SPECS = {
+        projectile: {
+          type: "projectile",
+          name: "Снарядная Башня",
+          cost: 50,
+          range: 195,
+          damage: 30,
+          cooldown: 0.65,
+          turnSpeed: 8.5, // rad/sec
+          color: "#00f0ff",
+          secondaryColor: "#0077ff",
+          projectileSpeed: 430
+        },
+        laser: {
+          type: "laser",
+          name: "Лазерная Башня",
+          cost: 100,
+          range: 235,
+          damage: 58,
+          cooldown: 0.85,
+          turnSpeed: 10.0, // rad/sec
+          color: "#ff00a0",
+          secondaryColor: "#b800ff",
+          beamDuration: 0.1 // 0.1 sec as specified
+        }
+      };
+
+      // =========================================================================
+      // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (NO EXTERNAL ASSETS)
+      // =========================================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        }
+
+        play(type) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === "shoot_proj") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (type === "shoot_laser") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(980, now);
+            osc.frequency.exponentialRampToValueAtTime(240, now + 0.11);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } else if (type === "build") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === "kill") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } else if (type === "hit_base") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(65, now + 0.25);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (type === "gameover") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.linearRampToValueAtTime(55, now + 0.65);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            osc.start(now);
+            osc.stop(now + 0.65);
+          }
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // =========================================================================
+      // 3. PROCEDURAL LEVEL & TOWER SLOTS GENERATOR
+      // =========================================================================
+      class ProceduralLevelGenerator {
+        static generate() {
+          // Grid representation: 0 = empty, 1 = path, 2 = tower slot
+          const grid = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(0));
+          const pathCells = [];
+
+          // Start at left edge (col 0), random interior row [1..GRID_ROWS-2]
+          let r = 1 + Math.floor(Math.random() * (GRID_ROWS - 2));
+          let c = 0;
+
+          grid[r][c] = 1;
+          pathCells.push({ c, r });
+
+          // Move to column 1 first so spawn portal has clean entry
+          c = 1;
+          grid[r][c] = 1;
+          pathCells.push({ c, r });
+
+          // Generate winding self-avoiding orthogonal path across columns
+          while (c < GRID_COLS - 2) {
+            // Choose a new target row that creates an engaging vertical bend
+            const candidateRows = [];
+            for (let nr = 1; nr <= GRID_ROWS - 2; nr++) {
+              if (Math.abs(nr - r) >= 2) {
+                candidateRows.push(nr);
+              }
+            }
+            const targetR = candidateRows[Math.floor(Math.random() * candidateRows.length)];
+            const stepR = targetR > r ? 1 : -1;
+
+            while (r !== targetR) {
+              r += stepR;
+              grid[r][c] = 1;
+              pathCells.push({ c, r });
+            }
+
+            // Step horizontally 2 or 3 columns to prevent self-intersection
+            const stepCols = (c < GRID_COLS - 4 && Math.random() < 0.55) ? 3 : 2;
+            const targetC = Math.min(GRID_COLS - 2, c + stepCols);
+            while (c < targetC) {
+              c++;
+              grid[r][c] = 1;
+              pathCells.push({ c, r });
+            }
+          }
+
+          // Final cell at right edge (col = GRID_COLS - 1)
+          if (c < GRID_COLS - 1) {
+            c = GRID_COLS - 1;
+            grid[r][c] = 1;
+            pathCells.push({ c, r });
+          }
+
+          // Convert path cells to world-coordinate waypoints (simplified at corners + start/end)
+          const waypoints = [];
+          // Entry point at the very left border of the screen
+          waypoints.push({
+            x: 18,
+            y: pathCells[0].r * CELL_SIZE + CELL_SIZE / 2
+          });
+
+          for (let i = 0; i < pathCells.length; i++) {
+            const prev = pathCells[i - 1];
+            const curr = pathCells[i];
+            const next = pathCells[i + 1];
+
+            const isCorner =
+              !prev ||
+              !next ||
+              (prev.c !== next.c && prev.r !== next.r);
+
+            if (isCorner) {
+              waypoints.push({
+                x: curr.c * CELL_SIZE + CELL_SIZE / 2,
+                y: curr.r * CELL_SIZE + CELL_SIZE / 2
+              });
+            }
+          }
+
+          // Compute total path length and segment metadata
+          let totalPathLength = 0;
+          for (let i = 0; i < waypoints.length - 1; i++) {
+            const dx = waypoints[i + 1].x - waypoints[i].x;
+            const dy = waypoints[i + 1].y - waypoints[i].y;
+            totalPathLength += Math.hypot(dx, dy);
+          }
+
+          // Procedurally generate Tower Slots around the path (strictly non-intersecting)
+          const candidateSlots = [];
+          for (let row = 1; row < GRID_ROWS - 1; row++) {
+            for (let col = 1; col < GRID_COLS - 1; col++) {
+              if (grid[row][col] !== 0) continue;
+
+              // Check how many path cells are adjacent (within 1 cell Chebyshev distance)
+              let adjacentPathCount = 0;
+              for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                  if (dr === 0 && dc === 0) continue;
+                  const nr = row + dr;
+                  const nc = col + dc;
+                  if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS) {
+                    if (grid[nr][nc] === 1) adjacentPathCount++;
+                  }
+                }
+              }
+
+              if (adjacentPathCount > 0) {
+                const x = col * CELL_SIZE + CELL_SIZE / 2;
+                const y = row * CELL_SIZE + CELL_SIZE / 2;
+
+                // Verify minimum distance to all path segments so slot never overlaps road
+                const minDist = ProceduralLevelGenerator.distToPath(x, y, waypoints);
+                if (minDist >= CELL_SIZE * 0.85) {
+                  candidateSlots.push({
+                    col,
+                    row,
+                    x,
+                    y,
+                    score: adjacentPathCount + Math.random() * 1.5
+                  });
+                }
+              }
+            }
+          }
+
+          // Sort by tactical value (inner corners have more adjacent path cells)
+          candidateSlots.sort((a, b) => b.score - a.score);
+
+          // Select up to 14 well-distributed slots
+          const slots = [];
+          const maxSlots = 14;
+          for (const cand of candidateSlots) {
+            if (slots.length >= maxSlots) break;
+            // Avoid crowding slots right next to each other if plenty exist
+            const tooClose = slots.some(s => Math.hypot(s.x - cand.x, s.y - cand.y) < CELL_SIZE * 1.05);
+            if (!tooClose || candidateSlots.length <= maxSlots) {
+              slots.push({
+                id: slots.length,
+                col: cand.col,
+                row: cand.row,
+                x: cand.x,
+                y: cand.y,
+                radius: 24,
+                tower: null,
+                pulsePhase: Math.random() * Math.PI * 2
+              });
+              grid[cand.row][cand.col] = 2;
+            }
+          }
+
+          // Ensure at least 10 slots if spacing filter was strict
+          for (const cand of candidateSlots) {
+            if (slots.length >= 12) break;
+            if (!slots.some(s => s.col === cand.col && s.row === cand.row)) {
+              slots.push({
+                id: slots.length,
+                col: cand.col,
+                row: cand.row,
+                x: cand.x,
+                y: cand.y,
+                radius: 24,
+                tower: null,
+                pulsePhase: Math.random() * Math.PI * 2
+              });
+              grid[cand.row][cand.col] = 2;
+            }
+          }
+
+          return {
+            grid,
+            waypoints,
+            slots,
+            totalPathLength,
+            spawnPoint: waypoints[0],
+            basePoint: waypoints[waypoints.length - 1]
+          };
+        }
+
+        static distToSegment(px, py, x1, y1, x2, y2) {
+          const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+          if (l2 === 0) return Math.hypot(px - x1, py - y1);
+          let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+          t = Math.max(0, Math.min(1, t));
+          const projX = x1 + t * (x2 - x1);
+          const projY = y1 + t * (y2 - y1);
+          return Math.hypot(px - projX, py - projY);
+        }
+
+        static distToPath(px, py, waypoints) {
+          let minD = Infinity;
+          for (let i = 0; i < waypoints.length - 1; i++) {
+            const d = ProceduralLevelGenerator.distToSegment(
+              px, py,
+              waypoints[i].x, waypoints[i].y,
+              waypoints[i + 1].x, waypoints[i + 1].y
+            );
+            if (d < minD) minD = d;
+          }
+          return minD;
+        }
+      }
+
+      // =========================================================================
+      // 4. GAME ENTITIES (ENEMIES, TOWERS, PROJECTILES, LASERS, PARTICLES)
+      // =========================================================================
+      class Enemy {
+        constructor(wave, archetype, waypoints) {
+          this.waypoints = waypoints;
+          this.wpIndex = 0;
+          this.x = waypoints[0].x;
+          this.y = waypoints[0].y;
+          this.distanceTraveled = 0;
+
+          // Progressive difficulty scaling with each wave
+          const hpMultiplier = 1 + (wave - 1) * 0.30 + Math.pow(wave - 1, 1.55) * 0.08;
+          const speedMultiplier = 1 + Math.min(0.95, (wave - 1) * 0.045);
+
+          this.archetype = archetype;
+          if (archetype === "scout") {
+            this.maxHp = Math.round(55 * hpMultiplier);
+            this.speed = 115 * speedMultiplier;
+            this.radius = 12;
+            this.goldValue = 12 + Math.floor(wave * 1.2);
+            this.color = "#00ffaa";
+            this.sides = 4;
+          } else if (archetype === "tank") {
+            this.maxHp = Math.round(190 * hpMultiplier);
+            this.speed = 64 * speedMultiplier;
+            this.radius = 17;
+            this.goldValue = 26 + Math.floor(wave * 2.2);
+            this.color = "#ff5500";
+            this.sides = 8;
+          } else if (archetype === "boss") {
+            this.maxHp = Math.round(480 * hpMultiplier);
+            this.speed = 54 * speedMultiplier;
+            this.radius = 22;
+            this.goldValue = 65 + Math.floor(wave * 5);
+            this.color = "#ff0055";
+            this.sides = 6;
+          } else {
+            // Standard Striker
+            this.maxHp = Math.round(95 * hpMultiplier);
+            this.speed = 86 * speedMultiplier;
+            this.radius = 14;
+            this.goldValue = 16 + Math.floor(wave * 1.5);
+            this.color = "#ff2a6d";
+            this.sides = 5;
+          }
+
+          this.hp = this.maxHp;
+          this.displayHp = this.maxHp; // Smooth animated trailing healthbar
+          this.alive = true;
+          this.reachedBase = false;
+          this.rotation = 0;
+          this.hitFlash = 0;
+        }
+
+        update(dt) {
+          if (!this.alive) return;
+
+          this.rotation += dt * 2.2;
+          if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 5);
+
+          // Smooth healthbar interpolation
+          if (this.displayHp > this.hp) {
+            this.displayHp = Math.max(this.hp, this.displayHp - (this.maxHp * 1.8) * dt);
+          }
+
+          let moveLeft = this.speed * dt;
+          while (moveLeft > 0 && this.wpIndex < this.waypoints.length - 1) {
+            const target = this.waypoints[this.wpIndex + 1];
+            const dx = target.x - this.x;
+            const dy = target.y - this.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist <= moveLeft) {
+              this.x = target.x;
+              this.y = target.y;
+              moveLeft -= dist;
+              this.distanceTraveled += dist;
+              this.wpIndex++;
+            } else {
+              this.x += (dx / dist) * moveLeft;
+              this.y += (dy / dist) * moveLeft;
+              this.distanceTraveled += moveLeft;
+              moveLeft = 0;
+            }
+          }
+
+          if (this.wpIndex >= this.waypoints.length - 1) {
+            this.alive = false;
+            this.reachedBase = true;
+          }
+        }
+
+        takeDamage(amount) {
+          if (!this.alive) return false;
+          this.hp -= amount;
+          this.hitFlash = 1;
+          if (this.hp <= 0) {
+            this.hp = 0;
+            this.alive = false;
+            return true; // Killed
+          }
+          return false;
+        }
+
+        draw(ctx) {
+          if (!this.alive) return;
+
+          ctx.save();
+          ctx.translate(this.x, this.y);
+
+          // Outer glow & geometric hull
+          ctx.save();
+          ctx.rotate(this.rotation);
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = this.color;
+          ctx.strokeStyle = this.hitFlash > 0 ? "#ffffff" : this.color;
+          ctx.fillStyle = this.hitFlash > 0 ? "rgba(255, 255, 255, 0.45)" : "rgba(10, 14, 28, 0.88)";
+          ctx.lineWidth = 2.5;
+
+          ctx.beginPath();
+          for (let i = 0; i < this.sides; i++) {
+            const a = (i * Math.PI * 2) / this.sides;
+            const px = Math.cos(a) * this.radius;
+            const py = Math.sin(a) * this.radius;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Inner core
+          ctx.beginPath();
+          ctx.arc(0, 0, this.radius * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+          ctx.restore();
+
+          // HEALTHBAR ABOVE HEAD
+          const barW = Math.max(30, this.radius * 2.2);
+          const barH = 5;
+          const barX = -barW / 2;
+          const barY = -this.radius - 13;
+
+          const hpRatio = Math.max(0, Math.min(1, this.hp / this.maxHp));
+          const trailingRatio = Math.max(0, Math.min(1, this.displayHp / this.maxHp));
+
+          // Healthbar frame
+          ctx.fillStyle = "rgba(4, 7, 16, 0.85)";
+          ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+
+          // Trailing damage bar (white/amber)
+          ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+          ctx.fillRect(barX, barY, barW * trailingRatio, barH);
+
+          // Active HP bar color based on percentage
+          let hpColor = "#00ff88";
+          if (hpRatio < 0.3) hpColor = "#ff2a55";
+          else if (hpRatio < 0.6) hpColor = "#ffd13b";
+
+          ctx.fillStyle = hpColor;
+          ctx.fillRect(barX, barY, barW * hpRatio, barH);
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(barX - 1, barY - 1, barW + 2, barH + 2);
+
+          ctx.restore();
+        }
+      }
+
+      class Projectile {
+        constructor(x, y, angle, target, damage, speed, color) {
+          this.x = x;
+          this.y = y;
+          this.angle = angle;
+          this.target = target;
+          this.damage = damage;
+          this.speed = speed;
+          this.color = color;
+          this.radius = 5;
+          this.alive = true;
+          this.trail = [];
+        }
+
+        update(dt, enemies, onEnemyKilled, spawnParticles) {
+          if (!this.alive) return;
+
+          // Record trail point
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 7) this.trail.shift();
+
+          // If current target died, lock onto nearest alive enemy
+          if (!this.target || !this.target.alive) {
+            let nearest = null;
+            let minDist = Infinity;
+            for (const e of enemies) {
+              if (!e.alive) continue;
+              const d = Math.hypot(e.x - this.x, e.y - this.y);
+              if (d < minDist) {
+                minDist = d;
+                nearest = e;
+              }
+            }
+            this.target = nearest;
+          }
+
+          if (this.target && this.target.alive) {
+            const dx = this.target.x - this.x;
+            const dy = this.target.y - this.y;
+            const desiredAngle = Math.atan2(dy, dx);
+            const diff = Math.atan2(Math.sin(desiredAngle - this.angle), Math.cos(desiredAngle - this.angle));
+            this.angle += diff * Math.min(1, dt * 15);
+
+            const dist = Math.hypot(dx, dy);
+            if (dist <= this.target.radius + this.radius + this.speed * dt) {
+              this.alive = false;
+              const killed = this.target.takeDamage(this.damage);
+              spawnParticles(this.target.x, this.target.y, this.color, 9);
+              if (killed) onEnemyKilled(this.target);
+              return;
+            }
+          }
+
+          this.x += Math.cos(this.angle) * this.speed * dt;
+          this.y += Math.sin(this.angle) * this.speed * dt;
+
+          // Out of bounds cleanup
+          if (this.x < -40 || this.x > CANVAS_W + 40 || this.y < -40 || this.y > CANVAS_H + 40) {
+            this.alive = false;
+          }
+        }
+
+        draw(ctx) {
+          if (!this.alive) return;
+          ctx.save();
+
+          // Glowing homing trail
+          if (this.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(this.trail[0].x, this.trail[0].y);
+            for (let i = 1; i < this.trail.length; i++) {
+              ctx.lineTo(this.trail[i].x, this.trail[i].y);
+            }
+            ctx.lineTo(this.x, this.y);
+            ctx.strokeStyle = "rgba(0, 240, 255, 0.55)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+
+          // Missile head
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.angle);
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = this.color;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(7, 0);
+          ctx.lineTo(-5, -4);
+          ctx.lineTo(-3, 0);
+          ctx.lineTo(-5, 4);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+
+      class LaserBeam {
+        constructor(x1, y1, x2, y2, color) {
+          this.x1 = x1;
+          this.y1 = y1;
+          this.x2 = x2;
+          this.y2 = y2;
+          this.color = color;
+          this.maxDuration = TOWER_SPECS.laser.beamDuration; // 0.1s
+          this.timer = this.maxDuration;
+        }
+
+        update(dt) {
+          this.timer -= dt;
+        }
+
+        draw(ctx) {
+          if (this.timer <= 0) return;
+          const alpha = Math.max(0, this.timer / this.maxDuration);
+
+          ctx.save();
+          ctx.lineCap = "round";
+
+          // Outer neon bloom
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = this.color;
+          ctx.strokeStyle = `rgba(255, 0, 160, ${alpha * 0.75})`;
+          ctx.lineWidth = 8 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(this.x1, this.y1);
+          ctx.lineTo(this.x2, this.y2);
+          ctx.stroke();
+
+          // Inner white-hot core
+          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.lineWidth = 2.5 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(this.x1, this.y1);
+          ctx.lineTo(this.x2, this.y2);
+          ctx.stroke();
+
+          // Impact flare at target
+          ctx.beginPath();
+          ctx.arc(this.x2, this.y2, 9 * alpha, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+
+      class Tower {
+        constructor(slot, spec) {
+          this.slot = slot;
+          this.x = slot.x;
+          this.y = slot.y;
+          this.type = spec.type;
+          this.name = spec.name;
+          this.baseCost = spec.cost;
+          this.totalInvested = spec.cost;
+          this.level = 1;
+
+          this.range = spec.range;
+          this.damage = spec.damage;
+          this.cooldown = spec.cooldown;
+          this.turnSpeed = spec.turnSpeed;
+          this.color = spec.color;
+          this.secondaryColor = spec.secondaryColor;
+          this.projectileSpeed = spec.projectileSpeed || 0;
+
+          this.angle = 0;
+          this.cooldownTimer = 0;
+          this.target = null;
+          this.recoil = 0;
+        }
+
+        getUpgradeCost() {
+          return Math.round(this.baseCost * (0.85 * this.level));
+        }
+
+        getSellValue() {
+          return Math.round(this.totalInvested * 0.75);
+        }
+
+        upgrade() {
+          if (this.level >= 4) return false;
+          this.totalInvested += this.getUpgradeCost();
+          this.level++;
+          this.damage = Math.round(this.damage * 1.38);
+          this.range = Math.round(this.range * 1.08);
+          this.cooldown = Math.max(0.22, +(this.cooldown * 0.90).toFixed(2));
+          return true;
+        }
+
+        update(dt, enemies, projectiles, laserBeams, onEnemyKilled, spawnParticles) {
+          if (this.cooldownTimer > 0) {
+            this.cooldownTimer -= dt;
+          }
+          if (this.recoil > 0) {
+            this.recoil = Math.max(0, this.recoil - dt * 6);
+          }
+
+          // 1. Validate locked target: keep target until it dies or leaves radius
+          if (this.target) {
+            const dist = Math.hypot(this.target.x - this.x, this.target.y - this.y);
+            if (!this.target.alive || this.target.reachedBase || dist > this.range) {
+              this.target = null;
+            }
+          }
+
+          // 2. Acquire new target in range if none locked (prioritize furthest along path)
+          if (!this.target) {
+            let bestCandidate = null;
+            let maxProgress = -1;
+            for (const e of enemies) {
+              if (!e.alive || e.reachedBase) continue;
+              const d = Math.hypot(e.x - this.x, e.y - this.y);
+              if (d <= this.range && e.distanceTraveled > maxProgress) {
+                maxProgress = e.distanceTraveled;
+                bestCandidate = e;
+              }
+            }
+            this.target = bestCandidate;
+          }
+
+          // 3. Smooth rotation toward target & firing logic
+          if (this.target) {
+            const dx = this.target.x - this.x;
+            const dy = this.target.y - this.y;
+            const desiredAngle = Math.atan2(dy, dx);
+            const angleDiff = Math.atan2(
+              Math.sin(desiredAngle - this.angle),
+              Math.cos(desiredAngle - this.angle)
+            );
+
+            const maxStep = this.turnSpeed * dt;
+            if (Math.abs(angleDiff) <= maxStep) {
+              this.angle = desiredAngle;
+            } else {
+              this.angle += Math.sign(angleDiff) * maxStep;
+            }
+
+            // Fire when aimed within tolerance and cooldown is ready
+            if (Math.abs(angleDiff) < 0.28 && this.cooldownTimer <= 0) {
+              this.cooldownTimer = this.cooldown;
+              this.recoil = 1;
+              const muzzleX = this.x + Math.cos(this.angle) * 18;
+              const muzzleY = this.y + Math.sin(this.angle) * 18;
+
+              if (this.type === "projectile") {
+                projectiles.push(
+                  new Projectile(
+                    muzzleX,
+                    muzzleY,
+                    this.angle,
+                    this.target,
+                    this.damage,
+                    this.projectileSpeed,
+                    this.color
+                  )
+                );
+                sfx.play("shoot_proj");
+              } else if (this.type === "laser") {
+                laserBeams.push(
+                  new LaserBeam(muzzleX, muzzleY, this.target.x, this.target.y, this.color)
+                );
+                const killed = this.target.takeDamage(this.damage);
+                spawnParticles(this.target.x, this.target.y, this.color, 11);
+                sfx.play("shoot_laser");
+                if (killed) {
+                  onEnemyKilled(this.target);
+                  this.target = null;
+                }
+              }
+            }
+          }
+        }
+
+        draw(ctx, isSelected) {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+
+          // Selection / Range ring
+          if (isSelected) {
+            ctx.beginPath();
+            ctx.arc(0, 0, this.range, 0, Math.PI * 2);
+            ctx.fillStyle = this.type === "projectile"
+              ? "rgba(0, 240, 255, 0.07)"
+              : "rgba(255, 0, 160, 0.07)";
+            ctx.fill();
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Base pedestal
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = this.color;
+          ctx.fillStyle = "#0a1022";
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Level pips on pedestal
+          for (let i = 0; i < this.level; i++) {
+            const pipAngle = -Math.PI / 2 + (i - (this.level - 1) / 2) * 0.45;
+            const px = Math.cos(pipAngle) * 15;
+            const py = Math.sin(pipAngle) * 15;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffd13b";
+            ctx.fill();
+          }
+
+          // Rotating turret head
+          ctx.rotate(this.angle);
+          const recoilOffset = -this.recoil * 4;
+
+          if (this.type === "projectile") {
+            // Dual-barrel kinetic launcher
+            ctx.fillStyle = this.color;
+            ctx.fillRect(4 + recoilOffset, -6, 16, 3.5);
+            ctx.fillRect(4 + recoilOffset, 2.5, 16, 3.5);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, 0, Math.PI * 2);
+            ctx.fillStyle = "#12203f";
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+          } else {
+            // Prism Laser Emitter
+            ctx.beginPath();
+            ctx.moveTo(20 + recoilOffset, 0);
+            ctx.lineTo(-9, -11);
+            ctx.lineTo(-5, 0);
+            ctx.lineTo(-9, 11);
+            ctx.closePath();
+            ctx.fillStyle = "#22092e";
+            ctx.fill();
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(2 + recoilOffset, 0, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 5. MAIN GAME ENGINE & STATE CONTROLLER
+      // =========================================================================
+      class TowerDefenseGame {
+        constructor() {
+          this.canvas = document.getElementById("gameCanvas");
+          this.ctx = this.canvas.getContext("2d");
+
+          // DOM Elements
+          this.livesEl = document.getElementById("livesDisplay");
+          this.goldEl = document.getElementById("goldDisplay");
+          this.waveEl = document.getElementById("waveDisplay");
+          this.sectorLabelEl = document.getElementById("sectorLabel");
+          this.waveStatusEl = document.getElementById("waveStatusText");
+          this.waveTimerEl = document.getElementById("waveTimerText");
+          this.waveProgressEl = document.getElementById("waveProgressBar");
+
+          this.cardProjEl = document.getElementById("cardProjectile");
+          this.cardLaserEl = document.getElementById("cardLaser");
+          this.dragHintBadge = document.getElementById("dragHintBadge");
+
+          this.inspectorTitle = document.getElementById("inspectorTitle");
+          this.inspectorSub = document.getElementById("inspectorSub");
+          this.inspectorButtons = document.getElementById("inspectorButtons");
+          this.btnUpgrade = document.getElementById("btnUpgrade");
+          this.btnSell = document.getElementById("btnSell");
+
+          this.gameOverModal = document.getElementById("gameOverModal");
+          this.finalWaveVal = document.getElementById("finalWaveVal");
+          this.finalKillsVal = document.getElementById("finalKillsVal");
+
+          this.gameSpeed = 1;
+          this.sectorNumber = 1;
+          this.dragState = {
+            active: false,
+            towerType: null,
+            canvasX: 0,
+            canvasY: 0,
+            hoveredSlot: null
+          };
+
+          this.bindEvents();
+          this.resetGame();
+
+          this.lastTimestamp = performance.now();
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+
+        resetGame() {
+          this.gold = INITIAL_GOLD;
+          this.lives = INITIAL_LIVES;
+          this.wave = 1;
+          this.sectorNumber = 1;
+          this.totalKills = 0;
+          this.isGameOver = false;
+
+          this.levelData = ProceduralLevelGenerator.generate();
+          this.towers = [];
+          this.enemies = [];
+          this.projectiles = [];
+          this.laserBeams = [];
+          this.particles = [];
+          this.floatingTexts = [];
+          this.selectedTower = null;
+
+          // Wave state machine
+          this.waveState = "INTERMISSION"; // "INTERMISSION" or "SPAWNING" or "COMBAT"
+          this.intermissionTimer = 3.5;
+          this.intermissionDuration = 3.5;
+          this.spawnQueue = [];
+          this.spawnTimer = 0;
+          this.waveTotalEnemies = 0;
+          this.waveDefeatedOrLeaked = 0;
+
+          this.gameOverModal.classList.remove("active");
+          this.updateInspectorUI();
+          this.syncHUD();
+        }
+
+        advanceToNewProceduralLevel() {
+          if (this.isGameOver) return;
+
+          // Refund 100% of invested tower gold when transitioning to a new procedural sector
+          let refundedGold = 0;
+          for (const t of this.towers) {
+            refundedGold += t.totalInvested;
+          }
+          this.gold += refundedGold;
+          this.sectorNumber++;
+
+          this.levelData = ProceduralLevelGenerator.generate();
+          this.towers = [];
+          this.enemies = [];
+          this.projectiles = [];
+          this.laserBeams = [];
+          this.selectedTower = null;
+
+          this.waveState = "INTERMISSION";
+          this.intermissionTimer = 4.0;
+          this.intermissionDuration = 4.0;
+
+          if (refundedGold > 0) {
+            this.addFloatingText(
+              CANVAS_W / 2,
+              CANVAS_H / 2,
+              `НОВЫЙ СЕКТОР! ВОЗВРАТ БАШЕН +${refundedGold} ◈`,
+              "#00f0ff"
+            );
+          } else {
+            this.addFloatingText(
+              CANVAS_W / 2,
+              CANVAS_H / 2,
+              `СЕКТОР #${this.sectorNumber} СГЕНЕРИРОВАН`,
+              "#00f0ff"
+            );
+          }
+
+          sfx.play("build");
+          this.updateInspectorUI();
+          this.syncHUD();
+        }
+
+        prepareWave(waveNum) {
+          const count = 6 + waveNum * 2;
+          this.spawnQueue = [];
+
+          for (let i = 0; i < count; i++) {
+            let type = "striker";
+            if (waveNum >= 2 && i % 3 === 1) type = "scout";
+            if (waveNum >= 3 && i % 4 === 3) type = "tank";
+            this.spawnQueue.push(type);
+          }
+
+          // Every 3rd wave includes a Boss unit at the end
+          if (waveNum % 3 === 0) {
+            this.spawnQueue.push("boss");
+          }
+
+          this.waveTotalEnemies = this.spawnQueue.length;
+          this.waveDefeatedOrLeaked = 0;
+          this.spawnTimer = 0.2;
+          this.waveState = "SPAWNING";
+        }
+
+        bindEvents() {
+          // Convert client mouse/touch coordinates to internal 1280x720 canvas coordinates
+          const toCanvasCoords = (clientX, clientY) => {
+            const rect = this.canvas.getBoundingClientRect();
+            return {
+              x: ((clientX - rect.left) / rect.width) * CANVAS_W,
+              y: ((clientY - rect.top) / rect.height) * CANVAS_H,
+              inside:
+                clientX >= rect.left &&
+                clientX <= rect.right &&
+                clientY >= rect.top &&
+                clientY <= rect.bottom
+            };
+          };
+
+          // Start Drag from Tower Cards
+          const startCardDrag = (type, clientX, clientY) => {
+            if (this.isGameOver) return;
+            const spec = TOWER_SPECS[type];
+            if (!spec || this.gold < spec.cost) return;
+
+            sfx.init();
+            this.selectedTower = null;
+            this.updateInspectorUI();
+
+            this.dragState.active = true;
+            this.dragState.towerType = type;
+            this.updateDragPosition(clientX, clientY, toCanvasCoords);
+          };
+
+          [this.cardProjEl, this.cardLaserEl].forEach((cardEl) => {
+            const type = cardEl.getAttribute("data-tower-type");
+
+            cardEl.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              startCardDrag(type, e.clientX, e.clientY);
+            });
+
+            cardEl.addEventListener("touchstart", (e) => {
+              if (e.touches.length > 0) {
+                e.preventDefault();
+                const t = e.touches[0];
+                startCardDrag(type, t.clientX, t.clientY);
+              }
+            }, { passive: false });
+          });
+
+          window.addEventListener("mousemove", (e) => {
+            if (!this.dragState.active) return;
+            this.updateDragPosition(e.clientX, e.clientY, toCanvasCoords);
+          });
+
+          window.addEventListener("touchmove", (e) => {
+            if (!this.dragState.active || e.touches.length === 0) return;
+            const t = e.touches[0];
+            this.updateDragPosition(t.clientX, t.clientY, toCanvasCoords);
+          }, { passive: false });
+
+          const finishDrag = () => {
+            if (!this.dragState.active) return;
+            const { towerType, hoveredSlot } = this.dragState;
+
+            if (hoveredSlot && !hoveredSlot.tower) {
+              const spec = TOWER_SPECS[towerType];
+              if (spec && this.gold >= spec.cost) {
+                this.gold -= spec.cost;
+                const newTower = new Tower(hoveredSlot, spec);
+                hoveredSlot.tower = newTower;
+                this.towers.push(newTower);
+                this.selectedTower = newTower;
+                this.spawnParticles(hoveredSlot.x, hoveredSlot.y, spec.color, 16);
+                this.addFloatingText(hoveredSlot.x, hoveredSlot.y - 24, `-${spec.cost} ◈`, "#ffd13b");
+                sfx.play("build");
+                this.updateInspectorUI();
+                this.syncHUD();
+              }
+            }
+
+            this.dragState.active = false;
+            this.dragState.towerType = null;
+            this.dragState.hoveredSlot = null;
+            this.dragHintBadge.style.display = "none";
+          };
+
+          window.addEventListener("mouseup", finishDrag);
+          window.addEventListener("touchend", finishDrag);
+
+          // Canvas click for selecting placed towers
+          this.canvas.addEventListener("click", (e) => {
+            if (this.dragState.active || this.isGameOver) return;
+            const pos = toCanvasCoords(e.clientX, e.clientY);
+
+            let clickedTower = null;
+            for (const t of this.towers) {
+              if (Math.hypot(t.x - pos.x, t.y - pos.y) <= 28) {
+                clickedTower = t;
+                break;
+              }
+            }
+            this.selectedTower = clickedTower;
+            this.updateInspectorUI();
+          });
+
+          // Upgrade & Sell buttons
+          this.btnUpgrade.addEventListener("click", () => {
+            if (!this.selectedTower || this.isGameOver) return;
+            const cost = this.selectedTower.getUpgradeCost();
+            if (this.gold >= cost && this.selectedTower.level < 4) {
+              this.gold -= cost;
+              this.selectedTower.upgrade();
+              this.spawnParticles(this.selectedTower.x, this.selectedTower.y, "#00ff88", 18);
+              this.addFloatingText(this.selectedTower.x, this.selectedTower.y - 25, `УР. ${this.selectedTower.level}!`, "#00ff88");
+              sfx.play("build");
+              this.updateInspectorUI();
+              this.syncHUD();
+            }
+          });
+
+          this.btnSell.addEventListener("click", () => {
+            if (!this.selectedTower || this.isGameOver) return;
+            const refund = this.selectedTower.getSellValue();
+            this.gold += refund;
+            this.selectedTower.slot.tower = null;
+            this.towers = this.towers.filter(t => t !== this.selectedTower);
+            this.spawnParticles(this.selectedTower.x, this.selectedTower.y, "#ffd13b", 14);
+            this.addFloatingText(this.selectedTower.x, this.selectedTower.y - 20, `+${refund} ◈`, "#ffd13b");
+            this.selectedTower = null;
+            sfx.play("kill");
+            this.updateInspectorUI();
+            this.syncHUD();
+          });
+
+          // Top HUD Buttons
+          document.getElementById("btnNextSector").addEventListener("click", () => {
+            this.advanceToNewProceduralLevel();
+          });
+
+          const btnSpeed = document.getElementById("btnSpeed");
+          btnSpeed.addEventListener("click", () => {
+            this.gameSpeed = this.gameSpeed === 1 ? 2 : 1;
+            btnSpeed.textContent = `Скорость: ${this.gameSpeed}x`;
+          });
+
+          const btnAudio = document.getElementById("btnAudio");
+          btnAudio.addEventListener("click", () => {
+            sfx.enabled = !sfx.enabled;
+            btnAudio.textContent = `Звук: ${sfx.enabled ? "ВКЛ" : "ВЫКЛ"}`;
+          });
+
+          document.getElementById("btnRetry").addEventListener("click", () => {
+            this.resetGame();
+          });
+        }
+
+        updateDragPosition(clientX, clientY, toCanvasCoords) {
+          const pos = toCanvasCoords(clientX, clientY);
+          this.dragState.canvasX = pos.x;
+          this.dragState.canvasY = pos.y;
+
+          // Find closest available procedural slot within snapping threshold
+          let bestSlot = null;
+          let minD = 54;
+          for (const slot of this.levelData.slots) {
+            if (slot.tower) continue;
+            const d = Math.hypot(slot.x - pos.x, slot.y - pos.y);
+            if (d < minD) {
+              minD = d;
+              bestSlot = slot;
+            }
+          }
+          this.dragState.hoveredSlot = bestSlot;
+
+          this.dragHintBadge.style.display = "block";
+          this.dragHintBadge.style.left = `${clientX}px`;
+          this.dragHintBadge.style.top = `${clientY}px`;
+          if (bestSlot) {
+            this.dragHintBadge.textContent = "Слот свободен — отпустите для постройки";
+            this.dragHintBadge.style.borderColor = "#00ff88";
+          } else {
+            this.dragHintBadge.textContent = "Наведите на свободный круговой слот";
+            this.dragHintBadge.style.borderColor = "#00f0ff";
+          }
+        }
+
+        updateInspectorUI() {
+          if (!this.selectedTower) {
+            this.inspectorTitle.textContent = "ТАКТИЧЕСКИЙ КОНТРОЛЬ";
+            this.inspectorSub.textContent = "Кликните по установленной башне для улучшения или продажи";
+            this.inspectorButtons.style.display = "none";
+            return;
+          }
+
+          const t = this.selectedTower;
+          this.inspectorTitle.textContent = `${t.name.toUpperCase()} [УР. ${t.level}]`;
+          this.inspectorSub.textContent = `Урон: ${t.damage} • Радиус: ${t.range} • КД: ${t.cooldown}с`;
+          this.inspectorButtons.style.display = "flex";
+
+          if (t.level >= 4) {
+            this.btnUpgrade.textContent = "МАКС. УРОВЕНЬ";
+            this.btnUpgrade.disabled = true;
+          } else {
+            const upgCost = t.getUpgradeCost();
+            this.btnUpgrade.textContent = `Улучшить (${upgCost} ◈)`;
+            this.btnUpgrade.disabled = this.gold < upgCost;
+          }
+
+          this.btnSell.textContent = `Продать (+${t.getSellValue()} ◈)`;
+        }
+
+        syncHUD() {
+          this.livesEl.textContent = this.lives;
+          this.goldEl.textContent = this.gold;
+          this.waveEl.textContent = `${this.wave}`;
+          this.sectorLabelEl.textContent = `СЕКТОР #${this.sectorNumber} // ПРОЦЕДУРНЫЙ ПУТЬ`;
+
+          // Visual affordability feedback on Tower Cards
+          if (this.gold < TOWER_SPECS.projectile.cost) {
+            this.cardProjEl.classList.add("disabled");
+          } else {
+            this.cardProjEl.classList.remove("disabled");
+          }
+
+          if (this.gold < TOWER_SPECS.laser.cost) {
+            this.cardLaserEl.classList.add("disabled");
+          } else {
+            this.cardLaserEl.classList.remove("disabled");
+          }
+
+          if (this.selectedTower) {
+            this.updateInspectorUI();
+          }
+        }
+
+        spawnParticles(x, y, color, count = 10) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 35 + Math.random() * 130;
+            this.particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0.35 + Math.random() * 0.3,
+              maxLife: 0.65,
+              color,
+              size: 2 + Math.random() * 2.5
+            });
+          }
+        }
+
+        addFloatingText(x, y, text, color) {
+          this.floatingTexts.push({
+            x,
+            y,
+            text,
+            color,
+            life: 0.95,
+            maxLife: 0.95
+          });
+        }
+
+        triggerGameOver() {
+          this.isGameOver = true;
+          this.dragState.active = false;
+          this.dragHintBadge.style.display = "none";
+          this.finalWaveVal.textContent = this.wave;
+          this.finalKillsVal.textContent = this.totalKills;
+          this.gameOverModal.classList.add("active");
+          sfx.play("gameover");
+        }
+
+        update(dt) {
+          // Instant stop when lives hit 0
+          if (this.isGameOver) return;
+
+          // Wave & Level Progression State Machine
+          if (this.waveState === "INTERMISSION") {
+            this.intermissionTimer -= dt;
+            const progress = Math.max(
+              0,
+              Math.min(100, ((this.intermissionDuration - this.intermissionTimer) / this.intermissionDuration) * 100)
+            );
+            this.waveStatusEl.textContent = `ДО ВОЛНЫ ${this.wave}`;
+            this.waveTimerEl.textContent = `${Math.max(0, this.intermissionTimer).toFixed(1)}s`;
+            this.waveProgressEl.style.width = `${progress}%`;
+
+            if (this.intermissionTimer <= 0) {
+              this.prepareWave(this.wave);
+            }
+          } else if (this.waveState === "SPAWNING" || this.waveState === "COMBAT") {
+            if (this.waveState === "SPAWNING") {
+              this.spawnTimer -= dt;
+              if (this.spawnTimer <= 0 && this.spawnQueue.length > 0) {
+                const archetype = this.spawnQueue.shift();
+                this.enemies.push(new Enemy(this.wave, archetype, this.levelData.waypoints));
+                // Faster spawns in higher waves
+                this.spawnTimer = Math.max(0.32, 0.92 - this.wave * 0.03);
+                if (this.spawnQueue.length === 0) {
+                  this.waveState = "COMBAT";
+                }
+              }
+            }
+
+            const progress = this.waveTotalEnemies > 0
+              ? (this.waveDefeatedOrLeaked / this.waveTotalEnemies) * 100
+              : 100;
+            this.waveStatusEl.textContent = `ВОЛНА ${this.wave} В БОЮ`;
+            this.waveTimerEl.textContent = `${this.waveDefeatedOrLeaked}/${this.waveTotalEnemies}`;
+            this.waveProgressEl.style.width = `${Math.min(100, progress)}%`;
+
+            // Check if wave is completely cleared
+            if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
+              const waveBonus = 25 + this.wave * 5;
+              this.gold += waveBonus;
+              this.addFloatingText(
+                CANVAS_W / 2,
+                80,
+                `ВОЛНА ${this.wave} ЗАЧИЩЕНА! БОНУС +${waveBonus} ◈`,
+                "#00ff88"
+              );
+              this.wave++;
+
+              // Automatic procedural level transition every 5 waves (with full tower refund)
+              if ((this.wave - 1) % 5 === 0) {
+                this.advanceToNewProceduralLevel();
+              } else {
+                this.waveState = "INTERMISSION";
+                this.intermissionDuration = 4.0;
+                this.intermissionTimer = 4.0;
+              }
+              this.syncHUD();
+            }
+          }
+
+          // Update Enemies
+          for (let i = this.enemies.length - 1; i >= 0; i--) {
+            const enemy = this.enemies[i];
+            enemy.update(dt);
+
+            if (enemy.reachedBase) {
+              this.enemies.splice(i, 1);
+              this.waveDefeatedOrLeaked++;
+              this.lives = Math.max(0, this.lives - 1);
+              this.spawnParticles(this.levelData.basePoint.x, this.levelData.basePoint.y, "#ff2a55", 20);
+              this.addFloatingText(this.levelData.basePoint.x - 20, this.levelData.basePoint.y - 30, "-1 ЖИЗНЬ", "#ff2a55");
+              sfx.play("hit_base");
+              this.syncHUD();
+
+              // Instant Game Over when lives reach 0
+              if (this.lives <= 0) {
+                this.triggerGameOver();
+                return;
+              }
+            } else if (!enemy.alive) {
+              this.enemies.splice(i, 1);
+            }
+          }
+
+          // Callback when an enemy is killed by a tower or projectile
+          const onEnemyKilled = (enemy) => {
+            this.gold += enemy.goldValue;
+            this.totalKills++;
+            this.waveDefeatedOrLeaked++;
+            this.spawnParticles(enemy.x, enemy.y, enemy.color, 16);
+            this.addFloatingText(enemy.x, enemy.y - 16, `+${enemy.goldValue} ◈`, "#ffd13b");
+            sfx.play("kill");
+            this.syncHUD();
+          };
+
+          // Update Towers
+          for (const tower of this.towers) {
+            tower.update(
+              dt,
+              this.enemies,
+              this.projectiles,
+              this.laserBeams,
+              onEnemyKilled,
+              (x, y, c, n) => this.spawnParticles(x, y, c, n)
+            );
+          }
+
+          // Update Homing Projectiles
+          for (let i = this.projectiles.length - 1; i >= 0; i--) {
+            const proj = this.projectiles[i];
+            proj.update(
+              dt,
+              this.enemies,
+              onEnemyKilled,
+              (x, y, c, n) => this.spawnParticles(x, y, c, n)
+            );
+            if (!proj.alive) {
+              this.projectiles.splice(i, 1);
+            }
+          }
+
+          // Update Instant Laser Beams (0.1s duration)
+          for (let i = this.laserBeams.length - 1; i >= 0; i--) {
+            const beam = this.laserBeams[i];
+            beam.update(dt);
+            if (beam.timer <= 0) {
+              this.laserBeams.splice(i, 1);
+            }
+          }
+
+          // Update Particles
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.94;
+            p.vy *= 0.94;
+            p.life -= dt;
+            if (p.life <= 0) this.particles.splice(i, 1);
+          }
+
+          // Update Floating Combat Texts
+          for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.y -= 28 * dt;
+            ft.life -= dt;
+            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+          }
+        }
+
+        draw(nowSec) {
+          const ctx = this.ctx;
+          ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+          // 1. Subtle Cyber Tactical Grid
+          ctx.save();
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.045)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= CANVAS_W; x += CELL_SIZE) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, CANVAS_H);
+            ctx.stroke();
+          }
+          for (let y = 0; y <= CANVAS_H; y += CELL_SIZE) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(CANVAS_W, y);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 2. Procedural Neon Path
+          const wps = this.levelData.waypoints;
+          if (wps.length > 1) {
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            // Outer road trench
+            ctx.beginPath();
+            ctx.moveTo(wps[0].x, wps[0].y);
+            for (let i = 1; i < wps.length; i++) {
+              ctx.lineTo(wps[i].x, wps[i].y);
+            }
+            ctx.strokeStyle = "rgba(0, 240, 255, 0.12)";
+            ctx.lineWidth = 46;
+            ctx.stroke();
+
+            // Dark road core
+            ctx.strokeStyle = "#090f20";
+            ctx.lineWidth = 38;
+            ctx.stroke();
+
+            // Glowing directional energy stream
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#00f0ff";
+            ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([14, 14]);
+            ctx.lineDashOffset = -nowSec * 45;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          // 3. Spawn Portal (Left) & Player Base Core (Right)
+          this.drawPortal(ctx, this.levelData.spawnPoint.x, this.levelData.spawnPoint.y, "#ff00a0", nowSec, "ВХОД");
+          this.drawPortal(ctx, this.levelData.basePoint.x, this.levelData.basePoint.y, "#00f0ff", -nowSec, "БАЗА");
+
+          // 4. Procedural Tower Slots
+          for (const slot of this.levelData.slots) {
+            if (slot.tower) continue;
+            const isHovered = this.dragState.active && this.dragState.hoveredSlot === slot;
+            const pulse = 0.65 + 0.35 * Math.sin(nowSec * 3 + slot.pulsePhase);
+
+            ctx.save();
+            ctx.translate(slot.x, slot.y);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, slot.radius, 0, Math.PI * 2);
+            ctx.fillStyle = isHovered
+              ? "rgba(0, 255, 136, 0.22)"
+              : "rgba(0, 240, 255, 0.04)";
+            ctx.fill();
+
+            ctx.shadowBlur = isHovered ? 16 : 6;
+            ctx.shadowColor = isHovered ? "#00ff88" : "#00f0ff";
+            ctx.strokeStyle = isHovered
+              ? "#00ff88"
+              : `rgba(0, 240, 255, ${0.28 * pulse})`;
+            ctx.lineWidth = isHovered ? 2.5 : 1.5;
+            ctx.stroke();
+
+            // Inner reticle cross
+            ctx.strokeStyle = isHovered ? "#00ff88" : "rgba(0, 240, 255, 0.25)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.moveTo(0, -6);
+            ctx.lineTo(0, 6);
+            ctx.stroke();
+
+            ctx.restore();
+          }
+
+          // 5. Placed Towers
+          for (const tower of this.towers) {
+            tower.draw(ctx, tower === this.selectedTower);
+          }
+
+          // 6. Enemies (with Healthbars above heads)
+          for (const enemy of this.enemies) {
+            enemy.draw(ctx);
+          }
+
+          // 7. Homing Projectiles & Laser Beams
+          for (const proj of this.projectiles) {
+            proj.draw(ctx);
+          }
+          for (const beam of this.laserBeams) {
+            beam.draw(ctx);
+          }
+
+          // 8. Particles
+          for (const p of this.particles) {
+            const alpha = Math.max(0, p.life / p.maxLife);
+            ctx.save();
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = alpha;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 9. Floating Combat Texts
+          for (const ft of this.floatingTexts) {
+            const alpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = "800 13px 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = "#000000";
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+          }
+
+          // 10. Drag & Drop Ghost Preview
+          if (this.dragState.active && this.dragState.towerType) {
+            const spec = TOWER_SPECS[this.dragState.towerType];
+            const gx = this.dragState.hoveredSlot ? this.dragState.hoveredSlot.x : this.dragState.canvasX;
+            const gy = this.dragState.hoveredSlot ? this.dragState.hoveredSlot.y : this.dragState.canvasY;
+            const valid = Boolean(this.dragState.hoveredSlot);
+
+            ctx.save();
+            ctx.translate(gx, gy);
+
+            // Range preview circle
+            ctx.beginPath();
+            ctx.arc(0, 0, spec.range, 0, Math.PI * 2);
+            ctx.fillStyle = valid ? "rgba(0, 255, 136, 0.09)" : "rgba(255, 42, 85, 0.08)";
+            ctx.fill();
+            ctx.strokeStyle = valid ? "#00ff88" : "#ff2a55";
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Turret ghost
+            ctx.beginPath();
+            ctx.arc(0, 0, 20, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(10, 16, 34, 0.85)";
+            ctx.fill();
+            ctx.strokeStyle = spec.color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.restore();
+          }
+        }
+
+        drawPortal(ctx, x, y, color, rotTime, label) {
+          ctx.save();
+          ctx.translate(x, y);
+
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = color;
+
+          ctx.save();
+          ctx.rotate(rotTime * 1.8);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            const px = Math.cos(a) * 24;
+            const py = Math.sin(a) * 24;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          ctx.font = "800 10px 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(label, 0, 38);
+
+          ctx.restore();
+        }
+
+        loop(timestamp) {
+          const rawDt = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
+          this.lastTimestamp = timestamp;
+
+          const dt = rawDt * this.gameSpeed;
+          this.update(dt);
+          this.draw(timestamp / 1000);
+
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+      }
+
+      // Launch game when DOM is ready
+      window.addEventListener("DOMContentLoaded", () => {
+        new TowerDefenseGame();
+      });
+    })();
+  </script>
+</body>
+</html>
